@@ -22,62 +22,57 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $error = "Please select a role.";
     } else {
         // Secure SQL with prepared statements
-        $stmt = $conn->prepare("SELECT * FROM users WHERE username = ? AND password = ?");
-        $stmt->bind_param("ss", $username, $password);
-        $stmt->execute();
-        $result = $stmt->get_result();
+        $stmt = $conn->prepare("SELECT * FROM users WHERE username = ?");
+$stmt->bind_param("s", $username);
+$stmt->execute();
+$result = $stmt->get_result();
 
-        if ($result->num_rows > 0) {
-            $user = $result->fetch_assoc();
+if ($result->num_rows > 0) {
+    $user = $result->fetch_assoc();
 
-            // Validate selected role
-            if ($selectedRole !== $user['role']) {
-                $error = "Incorrect role selected for this account.";
-            } else {
-                // Get the guard's shift schedule from the security_personnel table
-                if ($user['role'] == 'Security Personnel') {
-                    // Get the guard's shift schedule
-                    $guardShiftQuery = "SELECT shift_schedule FROM security_personnel WHERE personnel_name = ?";
-                    $stmt2 = $conn->prepare($guardShiftQuery);
-                    $stmt2->bind_param("s", $username);
-                    $stmt2->execute();
-                    $shiftResult = $stmt2->get_result();
-                    $shiftData = $shiftResult->fetch_assoc();
+    // Verify the hashed password
+    if (password_verify($password, $user['password'])) {
 
-                    // Time check for Night Shift (only login between 6 PM to 6 AM)
-                    if ($shiftData['shift_schedule'] == 'Night Shift') {
-                        // Allow login between 6 PM and 6 AM
-                        if ($currentHour >= 6 && $currentHour < 18) { // Daytime (6 AM - 6 PM)
-                            $error = "You cannot log in during the day if you are on a night shift.";
-                        }
-                    }
-                    // Time check for Day Shift (only login between 6 AM to 6 PM)
-                    elseif ($shiftData['shift_schedule'] == 'Day Shift') {
-                        // Allow login between 6 AM and 6 PM
-                        if ($currentHour >= 18 || $currentHour < 6) { // Nighttime (6 PM - 6 AM)
-                            $error = "You cannot log in during the night if you are on a day shift.";
-                        }
-                    }
-                }
+        if ($selectedRole !== $user['role']) {
+            $error = "Incorrect role selected for this account.";
+        } else {
+            // Security personnel shift check (keep your existing code)
+            if ($user['role'] == 'security') {
+                $guardShiftQuery = "SELECT shift_schedule FROM security_personnel WHERE personnel_name = ?";
+                $stmt2 = $conn->prepare($guardShiftQuery);
+                $stmt2->bind_param("s", $username);
+                $stmt2->execute();
+                $shiftResult = $stmt2->get_result();
+                $shiftData = $shiftResult->fetch_assoc();
 
-                // If no errors, proceed to login
-                if (!isset($error)) {
-                    $_SESSION['userID'] = $user['userID'];
-                    $_SESSION['name'] = $user['name'];
-                    $_SESSION['username'] = $user['username'];
-                    $_SESSION['role'] = $user['role'];
-
-                    if ($user['role'] == 'admin') {
-                        header('Location: dashboard_admin.php');
-                    } else {
-                        header('Location: dashboard_security.php');
-                    }
-                    exit();
+                if ($shiftData['shift_schedule'] == 'Night Shift' && $currentHour >= 6 && $currentHour < 18) {
+                    $error = "You cannot log in during the day if you are on a night shift.";
+                } elseif ($shiftData['shift_schedule'] == 'Day Shift' && ($currentHour >= 18 || $currentHour < 6)) {
+                    $error = "You cannot log in during the night if you are on a day shift.";
                 }
             }
-        } else {
-            $error = "Invalid username or password.";
+
+            if (!isset($error)) {
+                $_SESSION['userID'] = $user['userID'];
+                $_SESSION['name'] = $user['name'];
+                $_SESSION['username'] = $user['username'];
+                $_SESSION['role'] = $user['role'];
+
+                if ($user['role'] == 'admin') {
+                    header('Location: dashboard_admin.php');
+                } else {
+                    header('Location: dashboard_security.php');
+                }
+                exit();
+            }
         }
+
+    } else {
+        $error = "Invalid username or password.";
+    }
+} else {
+    $error = "Invalid username or password.";
+}
     }
 }
 ?>
@@ -87,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>Login - CampusSentinel</title>
+    <title>Login</title>
     <link rel="stylesheet" href="styles.css" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
     <style>
@@ -127,7 +122,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         }
 
         .login-heading { 
-            font-size: 1.2rem; 
+            font-size: 1rem; 
             margin-bottom: 1px; 
             color: #333; 
         }
@@ -139,6 +134,15 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         .left h2 { 
             font-size: 2.5rem; 
             margin-bottom: 15px; 
+        }
+
+        .campus {
+            color:#117126;
+        }
+
+        .sentinel {
+            color:black;
+            font-weight:bold;
         }
 
         .left p { 
@@ -277,7 +281,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
     <div class="container">
         <div class="left">
             <h1 class="login-heading">Login to</h1>
-            <h2 class="campus-heading">CampusSentinel</h2>
+            <h2><span class="campus">Campus</span><span class="sentinel">Sentinel</span></h2>
             <p>Please select your role</p>
             <div class="roles">
                 <div class="role-box" id="adminRole">
