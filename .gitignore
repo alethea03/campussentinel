@@ -1,0 +1,15 @@
+# Sensitive API Keys/Secrets - IMPORTANT
+GMAIL Api (CLIENT ID & SECRET CODE).txt
+googleoath_client.txt
+
+# Dependency Management Folders/Files
+/vendor/
+composer.lock
+composer.json
+
+# Temporary Files / Logs
+*.log
+/temp/
+
+# IDE/Editor Files (if needed)
+.vscode/
